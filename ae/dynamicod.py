@@ -1,29 +1,8 @@
 """
-dynamic execution of code blocks and expressions
-================================================
+dynamic execution of code blocks and expressions api
+====================================================
 
-this ae namespace portion provides useful helper functions to evaluate Python expressions and execute
-Python code dynamically at application run-time. these functions are e.g. used by the :class:`~ae.literal.Literal`
-class to dynamically parse literals into their representing values.
-
-dynamically executed code block or expression string offers convenience for powerful system and application
-configuration and for data-driven architectures.
-
-for the dynamic execution of functions and code blocks the helper functions :func:`try_call`, :func:`try_exec`
-and :func:`exec_with_return` are provided. the helper function :func:`try_eval` evaluates dynamic expressions.
-
-.. note::
-    **security considerations**
-
-    make sure that any dynamically executed code is from a secure source to prevent code injections of malware.
-    treat configuration files from untrusted sources with extreme caution and
-    only execute them after a complete check and/or within a sandbox/controlled-environment.
-
-.. hint::
-    most of the helper functions provided by this module have the two arguments `glo_vars` and `loc_vars` to
-    pass the global and local variable names and values that are accessible from the dynamically evaluated/executed
-    expression/code. therefore, code injections can be controlled by passing dictionaries to these arguments which are
-    either empty or contain only secure symbols.
+see section :ref:`dynamic code execution` for more info and examples.
 """
 import ast
 import importlib
@@ -32,9 +11,10 @@ from collections.abc import Callable
 from typing import Any, Iterable
 
 from ae.base import UNSET                   # type: ignore
+# from ae.paths import path_files           # indirectly imported via _import_names(_base_globals_names)
 
 
-__version__ = '0.3.17'
+__version__ = '0.4.17'
 
 
 ObjectsMap = dict[str, Any]
@@ -52,9 +32,6 @@ def exec_with_return(code_block: str, ignored_exceptions: tuple[type[Exception],
     :return:                    value of the expression at the last code line
                                 or :data:`~ae.base.UNSET` if either code block is empty, only contains comment lines,
                                 or one of the ignorable exceptions raised or if last code line is no expression.
-
-    inspired by this SO answer
-    https://stackoverflow.com/questions/33409207/how-to-return-value-from-exec-in-function/52361938#52361938.
     """
     if glo_vars is None:
         glo_vars = base_globals
@@ -142,20 +119,10 @@ def try_exec(code_block: str, ignored_exceptions: tuple[type[Exception], ...] = 
 def _import_names(names: Iterable[str]) -> ObjectsMap:
     """ resolve and map qualified Python names to their dynamically imported objects.
 
-    :param names:               iterable of fully qualified Python import names, optionally with a `' as ' + alias_name`
-                                suffix, like e.g.::
-
-                                    ['datetime', 'datetime.date.strftime', 'os.path.join', 'string.digits as digits']
-
-    :return:                    dictionary mapping fully qualified Python names to objects, like e.g.::
-
-                                    {
-                                        'datetime': <module datetime>,
-                                        'datetime.date.strftime': <method datetime.date.strftime>,
-                                        'os.path.join': <function os.path.join>,
-                                        'digits': "0123456789"
-                                    }
-
+    :param names:               iterable of fully qualified Python import names, optionally with an
+                                `` as <alias_name>`` suffix, like e.g. ``['datetime', 'string.digits as digits']``.
+    :return:                    dictionary mapping fully qualified Python names to objects, like e.g.:
+                                ``{'datetime': <module datetime>, 'digits': "0123456789"}``.
     :raises:                    ImportError if no importable module can be determined.
                                 AttributeError if an attribute in a module does not exist.
     """
