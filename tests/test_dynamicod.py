@@ -120,15 +120,24 @@ class TestHelpers:
 
     def test_try_eval_multiline_expressions(self):
         expr = ''''tst_sep'.join(os_path_relpath(_d, 'ae')\nfor _d in path_files(os_path_join('ae', "**", "*.py")))\n'''
-        assert 'tst_sep' not in try_eval(expr)
+
+        value = try_eval(expr)
+
+        assert isinstance(value, str)
+        assert 'tst_sep' not in value
+
         assert try_eval(expr) == 'dynamicod.py'
 
         expr = textwrap.dedent('''
             'tst_sep'.join(os_path_relpath(_d, 'tests')
             for _d in sorted(path_files(os_path_join('tests', "**", "*.py"))))
         ''')
-        assert 'tst_sep' in try_eval(expr)
-        assert try_eval(expr) == 'conftest.py' + 'tst_sep' + 'test_dynamicod.py'
+
+        value = try_eval(expr)
+
+        assert isinstance(value, str)
+        assert 'tst_sep' in value
+        assert value == 'conftest.py' + 'tst_sep' + 'test_dynamicod.py'
 
         expr = textwrap.dedent('''
             {
@@ -139,6 +148,7 @@ class TestHelpers:
         ''')
 
         val = try_eval(expr)
+
         assert val == ast.literal_eval(expr)
         assert isinstance(val, dict)
         assert val['tst_key'] == ['tst_val']
